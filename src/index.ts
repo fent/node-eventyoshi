@@ -34,6 +34,7 @@ class EventYoshi extends EventEmitter {
   static default = EventYoshi;
 
   public children: Map<EventEmitter, EventYoshi.ChildListenerMap>;
+  private _childList: EventEmitter[];
   private __wrappers: Map<
     string | symbol,
     Map<EventEmitter, EventYoshi.ChildEventListener>
@@ -45,6 +46,7 @@ class EventYoshi extends EventEmitter {
   constructor() {
     super();
     this.children = new Map();
+    this._childList = [];
     this.__wrappers = new Map();
     this.__lastEvent = null;
     this.child = null;
@@ -87,6 +89,7 @@ class EventYoshi extends EventEmitter {
       ee.on('newListener', newListener);
       ee.on('removeListener', removeListener);
       this.children.set(ee, { newListener, removeListener });
+      this._childList.push(ee);
     }
 
     return this;
@@ -111,6 +114,7 @@ class EventYoshi extends EventEmitter {
     ee.removeListener('newListener', childListeners.newListener);
     ee.removeListener('removeListener', childListeners.removeListener);
     this.children.delete(ee);
+    this._childList.splice(this._childList.indexOf(ee), 1);
 
     return this;
   }
@@ -165,8 +169,9 @@ class EventYoshi extends EventEmitter {
       const eeMap = new Map<EventEmitter, EventYoshi.ChildEventListener>();
       this.__wrappers.set(event, eeMap);
 
-      for (const ee of this.children.keys()) {
-        this._addChildEventListener(ee, event, eeMap);
+      const children = this._childList;
+      for (let i = 0; i < children.length; i++) {
+        this._addChildEventListener(children[i], event, eeMap);
       }
     }
 
@@ -309,8 +314,9 @@ class EventYoshi extends EventEmitter {
    */
   override setMaxListeners(n: number): this {
     super.setMaxListeners(n);
-    for (const ee of this.children.keys()) {
-      ee.setMaxListeners(n);
+    const children = this._childList;
+    for (let i = 0; i < children.length; i++) {
+      children[i].setMaxListeners(n);
     }
     return this;
   }
@@ -321,8 +327,9 @@ class EventYoshi extends EventEmitter {
 
     this.__lastEvent = event;
 
-    for (const ee of this.children.keys()) {
-      ee.emit(event, ...args);
+    const children = this._childList;
+    for (let i = 0; i < children.length; i++) {
+      children[i].emit(event, ...args);
     }
 
     this.__lastEvent = null;
@@ -333,11 +340,14 @@ class EventYoshi extends EventEmitter {
    * Proxy custom functions.
    */
   proxy(...funcs: string[]): void {
-    for (const fn of funcs) {
+    for (let j = 0; j < funcs.length; j++) {
+      const fn = funcs[j];
       this[fn] = (...args: unknown[]) => {
         const results: unknown[] = [];
+        const children = this._childList;
 
-        for (const ee of this.children.keys()) {
+        for (let i = 0; i < children.length; i++) {
+          const ee = children[i];
           const method = (ee as EventYoshi.DynamicEmitter)[fn];
           if (typeof method === 'function') {
             results.push(method.apply(ee, args));
