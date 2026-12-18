@@ -62,23 +62,28 @@ class EventYoshi extends EventEmitter {
       }
 
       // Listen for new listeners after adding all previous event listeners.
-      const listener = (
-        eventName: string,
+      const newListener = (
         event: string | symbol,
         childListener: EventYoshi.ChildEventListener,
       ) => {
-        // Do not emit `newChildListener` event if this listener
-        // was added by eventyoshi.
-        const eeMap = this.__wrappers.get(event);
-        if (eeMap?.has(childListener.child as EventEmitter)) return;
-
-        this.child = ee;
-        super.emit(eventName, event, childListener);
-        this.child = null;
+        this._emitChildListenerEvent(
+          ee,
+          'newChildListener',
+          event,
+          childListener,
+        );
       };
-
-      const newListener = listener.bind(this, 'newChildListener');
-      const removeListener = listener.bind(this, 'removeChildListener');
+      const removeListener = (
+        event: string | symbol,
+        childListener: EventYoshi.ChildEventListener,
+      ) => {
+        this._emitChildListenerEvent(
+          ee,
+          'removeChildListener',
+          event,
+          childListener,
+        );
+      };
       ee.on('newListener', newListener);
       ee.on('removeListener', removeListener);
       this.children.set(ee, { newListener, removeListener });
@@ -108,6 +113,22 @@ class EventYoshi extends EventEmitter {
     this.children.delete(ee);
 
     return this;
+  }
+
+  private _emitChildListenerEvent(
+    ee: EventEmitter,
+    eventName: string,
+    event: string | symbol,
+    childListener: EventYoshi.ChildEventListener,
+  ): void {
+    // Do not emit `newChildListener` event if this listener
+    // was added by eventyoshi.
+    const eeMap = this.__wrappers.get(event);
+    if (eeMap?.has(childListener.child as EventEmitter)) return;
+
+    this.child = ee;
+    super.emit(eventName, event, childListener);
+    this.child = null;
   }
 
   private _addChildEventListener(
