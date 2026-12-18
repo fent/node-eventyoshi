@@ -7,6 +7,7 @@ Allows several event emitters to be handled and emitting to a single one.
 [![npm](https://img.shields.io/npm/v/eventyoshi)](https://www.npmjs.com/package/eventyoshi)
 [![Node.js CI](https://github.com/fent/node-eventyoshi/actions/workflows/nodejs.yml/badge.svg)](https://github.com/fent/node-eventyoshi/actions/workflows/nodejs.yml)
 [![codecov](https://codecov.io/gh/fent/node-eventyoshi/branch/master/graph/badge.svg)](https://codecov.io/gh/fent/node-eventyoshi)
+[![CodSpeed Badge](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://codspeed.io/fent/node-eventyoshi)
 
 # Usage
 
