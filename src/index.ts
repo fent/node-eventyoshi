@@ -144,9 +144,9 @@ class EventYoshi extends EventEmitter {
       const eeMap = new Map<EventEmitter, EventYoshi.ChildEventListener>();
       this.__wrappers.set(event, eeMap);
 
-      this.children.forEach((_listener, ee) => {
+      for (const ee of this.children.keys()) {
         this._addChildEventListener(ee, event, eeMap);
-      });
+      }
     }
 
     this.child = this;
@@ -233,15 +233,14 @@ class EventYoshi extends EventEmitter {
 
     // Check if wrapper needs to be removed
     // by checking if there are anymore listeners for this event.
-    const eeMap = this.__wrappers.get(event);
-    if (!this.listenerCount(event) && eeMap) {
-      this.children.forEach((_listener, ee) => {
-        const wrapper = eeMap.get(ee);
-        if (wrapper) {
+    if (!this.listenerCount(event)) {
+      const eeMap = this.__wrappers.get(event);
+      if (eeMap) {
+        for (const [ee, wrapper] of eeMap) {
           ee.removeListener(event, wrapper);
         }
-      });
-      this.__wrappers.delete(event);
+        this.__wrappers.delete(event);
+      }
     }
     return this;
   }
@@ -289,9 +288,9 @@ class EventYoshi extends EventEmitter {
    */
   override setMaxListeners(n: number): this {
     super.setMaxListeners(n);
-    this.children.forEach((_listener, ee) => {
+    for (const ee of this.children.keys()) {
       ee.setMaxListeners(n);
-    });
+    }
     return this;
   }
 
@@ -301,9 +300,9 @@ class EventYoshi extends EventEmitter {
 
     this.__lastEvent = event;
 
-    this.children.forEach((_listener, ee) => {
+    for (const ee of this.children.keys()) {
       ee.emit(event, ...args);
-    });
+    }
 
     this.__lastEvent = null;
     return result;
@@ -313,20 +312,20 @@ class EventYoshi extends EventEmitter {
    * Proxy custom functions.
    */
   proxy(...funcs: string[]): void {
-    funcs.forEach((fn) => {
+    for (const fn of funcs) {
       this[fn] = (...args: unknown[]) => {
         const results: unknown[] = [];
 
-        this.children.forEach((_listener, ee) => {
+        for (const ee of this.children.keys()) {
           const method = (ee as EventYoshi.DynamicEmitter)[fn];
           if (typeof method === 'function') {
             results.push(method.apply(ee, args));
           }
-        });
+        }
 
         return results.length === 1 ? results[0] : results;
       };
-    });
+    }
   }
 }
 
